@@ -24,8 +24,93 @@ Decision Lab will incorporate a decision maker that run by AI. This will help us
 
 Within the Scenario Lab users will be able to recieve feedback on hypothetical changes to product pricing, costs, and sales volume. SQl and Python will perform the underlying financial calculations but AI will assist users with interpreting the results and understanding potential outcomes. The goal to present users who may not have an extensive anlytical background with accessible data driven decision making. 
 
-## How to use it
+## 2. How to Use It
+
+DecisionLab is a single marimo app ([app.py](app.py)) that a café manager opens in a web browser.
 
 1. Open this folder in a terminal.
 2. `uv sync`
-3. `uv run marimo run <your-notebook>.py`, with the path to your notebook in place of `<your-notebook>.py`, angle brackets included.
+3. `uv run marimo run app.py`
+
+**Filters.** Two dropdowns at the top of the page, Month and Product Category, control everything below them. Choosing a month and a category (or "All") re-runs the sales query and updates every chart, metric, and table on the page for that selection.
+
+**Financial metrics.** Three cards show Total Revenue, Estimated Gross Profit, and Gross Profit Margin for the selected month and category.
+
+**Charts.** A bar chart compares revenue and gross profit by product. Below it, a line chart shows the Producer Price Index for Roasted Coffee over time, as real-world context for the café's own ingredient costs.
+
+**Scenario Lab.** A slider lets the manager raise or lower every selling price by a percentage (-10% to +20%) and see projected revenue, gross profit, and margin next to the current figures, assuming sales volume, product mix, and costs stay the same.
+
+**AI Business Advisor.** A button sends the selected month's summary figures to an AI model and displays a short, clearly labeled AI-generated summary, observation, and recommendation. It requires an `OPENROUTER_API_KEY` in a local `.env` file and is never called automatically.
+
+**Live and recorded demo:**
+- Render deployment: _[link to be added]_
+- Walkthrough video: _[link to be added]_
+
+## 3. The Person Who Tried It
+
+_[Placeholder: notes from an external user test will be added here once that testing has taken place.]_
+
+## 4. How I Know These Numbers Are Right
+
+I wrote an independent verification script, [db/verify.py](db/verify.py), that checks the application's November 2025 figures two different ways:
+
+1. **A Python-only calculation**, using Polars, that reads the original CSV files directly and never uses SQL or the `order_line_financials` view. It joins order lines to orders, products, and options by hand, sums each order line's revenue and cost, and totals the results.
+2. **The application's own SQL query**, run separately against the built database, for the same month.
+
+Row counts confirm the SQL join does not duplicate or drop data: `order_lines.csv` has 2,376 rows in total, and 114 of them belong to November 2025. Both the SQL join's row count and its count of distinct `line_id` values are also 114, so every November 2025 order line appears in the result exactly once.
+
+| Metric | Python (no SQL) | SQL Query | Difference |
+|---|---|---|---|
+| Revenue | $1,072.50 | $1,072.50 | $0.00 |
+| Estimated Cost | $364.72 | $364.72 | $0.00 |
+| Gross Profit | $707.78 | $707.78 | $0.00 |
+| Gross Profit Margin | 66.0% | 66.0% | 0.00 pts |
+
+The two independent methods agree exactly, which supports the application's SQL calculations.
+
+November 2025 is a partial month: the café's order data begins on November 9, 2025, so this month has no sales for November 1-8. It should not be read as a full month of performance, and the application labels it as such (see Section 5).
+
+## 5. Your SQL Join and Your AI Step
+
+**The SQL join**, in the [main sales query cell](app.py#L75), joins `order_lines` to `orders` (on `order_id`) and `products` (on `product_id`), then uses a `LEFT JOIN` to a subquery that sums each order line's options first (grouped by `line_id`) before adding them to the line's own price and cost. Summing the options separately, before the join, is what keeps an order line with several options from being counted more than once.
+
+**The partial-month check**, in [this cell](app.py#L122), queries the earliest and latest `order_datetime` in the `orders` table and flags the selected month as partial if it matches either one. This flag is used by the warning banner, and is also passed into the AI prompt below.
+
+**The AI step**, in [this cell](app.py#L372), only runs after the manager clicks "Generate Business Insights." It builds a text prompt containing the selected month, category, partial-month status, the three summary metrics, and a per-product list of revenue and gross profit, then sends that prompt to the OpenRouter API (model `openrouter/auto`) and displays the model's response inside a callout labeled as AI-generated. The model never sees the database directly, only the summary figures already computed by SQL and Python.
+
+Technical notes for your own write-up:
+- The option subquery's `GROUP BY lo.line_id` is what prevents double-counting when an order line has more than one option.
+- `COALESCE(opt.option_revenue, 0)` and `COALESCE(opt.option_cost, 0)` handle order lines that have no options at all (the `LEFT JOIN` would otherwise leave those as `NULL`).
+- The AI prompt explicitly instructs the model not to invent numbers or assume causation, and the response is wrapped in `mo.callout(..., kind="info")` with a "not verified by a human" label.
+
+## 6. The Verification Question
+
+This application was built with AI-assisted coding (GitHub Copilot). During development, a bug was found and corrected: the partial-month check originally compared the selected month only to the most recent order date, so it correctly flagged November 2026 (the most recent month) as partial but did not flag November 2025 (the first month, which only has data from November 9 onward). This was corrected by checking the selected month against both the earliest and latest order dates, and the fix was verified by selecting both November 2025 and November 2026 in the running app and confirming the partial-month warning appeared for each one, and did not appear for a full month (December 2025).
+
+The independent verification described in Section 4 was also performed with AI assistance, comparing a from-scratch Python calculation against the application's SQL query.
+
+_[Placeholder: personal reflection on the verification process and what it taught me about trusting AI-assisted code.]_
+
+## 7. Going Further
+
+The Going Further feature is the **Scenario Lab: Pricing Analysis**, a pricing scenario calculator in [app.py](app.py#L217). It lets a manager choose a price adjustment from -10% to +20% (defaulting to 0%) and see projected revenue, gross profit, and gross profit margin next to the current figures for the selected month and category.
+
+**Calculation:** revenue is scaled by `(1 + adjustment / 100)`. Cost is held constant and backed out as `current_cost = total_revenue - total_gross_profit`, so `projected_gross_profit = projected_revenue - current_cost`.
+
+**Assumptions:** sales volume, product mix, and product costs are all assumed to stay the same as they actually occurred; the calculator does not model how customers might respond to a price change, so it is illustrative, not a forecast.
+
+**Tests performed during development**, for November 2025, All categories:
+- At 0% adjustment, the projected figures matched the current figures exactly ($1,072.50 revenue, $707.78 gross profit, 66.0% margin, $0.00 change).
+- At +5% adjustment, projected revenue was $1,126.12, projected gross profit was $761.40, and the estimated change in gross profit was +$53.62, which matches $1,072.50 x 1.05 calculated by hand.
+
+## 8. Future Development Roadmap
+
+The current application is a functional first version of DecisionLab. It implements the business overview and scenario lab components of the original plan, plus the AI advisor and the external economic indicator. Based on the original project plan, potential future features include:
+
+- **Expanded business performance analysis**: date-range filters (instead of a single month), multi-month trend charts, and period-over-period comparisons.
+- **Product intelligence**: the product-opportunity analysis described in the original plan, such as identifying underperforming or high-potential products by category.
+- **Advanced scenario modeling**: extending the Scenario Lab to also adjust cost and sales volume (not only price), and adding breakeven analysis, as described in the original plan.
+- **Demand forecasting**: projecting future sales volume from historical order data, rather than assuming it stays constant.
+- **Customizable business data uploads**: allowing a user to load their own sales data instead of the built-in café dataset.
+
+**Data sources.** The café sales data (members, products, options, orders, order_lines, line_options, payments) is simulated data, generated by [db/make_data.py](db/make_data.py). The coffee_ppi table is real economic data: the monthly Producer Price Index for Roasted Coffee, published by the U.S. Bureau of Labor Statistics and retrieved from [FRED series WPU02630104](https://fred.stlouisfed.org/series/WPU02630104) using [db/fetch_fred.py](db/fetch_fred.py), downloaded on December 13, 2026.

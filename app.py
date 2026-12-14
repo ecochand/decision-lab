@@ -474,5 +474,15 @@ Reply with exactly these three sections:
     return
 
 
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md("""
+    ## Future Development Roadmap
+
+    This is a functional first version of DecisionLab. Planned future features include date-range filters and multi-month trend analysis, product-level opportunity analysis, a Scenario Lab that also adjusts cost and sales volume with breakeven analysis, demand forecasting, and the ability to upload a different business's own sales data.
+    """)
+    return
+
+
 if __name__ == "__main__":
     app.run()
