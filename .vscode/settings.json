@@ -1,0 +1,4 @@
+{
+    "chat.agent.enabled": true,
+    "python-envs.defaultEnvManager": "ms-python.python:venv"
+}
