@@ -43,7 +43,7 @@ DecisionLab is a single marimo app ([app.py](app.py)) that a café manager opens
 **AI Business Advisor.** A button sends the selected month's summary figures to an AI model and displays a short, clearly labeled AI-generated summary, observation, and recommendation. It requires an `OPENROUTER_API_KEY` in a local `.env` file and is never called automatically.
 
 **Live and recorded demo:**
-- Render deployment: _[link to be added]_
+- Render deployment: [https://decision-lab-1.onrender.com/](https://decision-lab-1.onrender.com/)
 - Walkthrough video: _[link to be added]_
 
 ## 3. The Person Who Tried It
