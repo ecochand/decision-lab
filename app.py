@@ -120,16 +120,18 @@ def _(category_dropdown, database_path, duckdb, month_dropdown, pl):
 
 @app.cell
 def _(database_path, duckdb, selected_month):
-    # The café's data stops at its most recent order, so the current month is
-    # usually incomplete. Flag that here so the KPIs, chart, and AI advisor can
-    # all warn the user instead of reading a partial month as a sales decline.
+    # The café's data starts partway through its first month and stops
+    # partway through its most recent month, so both ends are incomplete.
+    # Flag that here so the KPIs, chart, and AI advisor can all warn the user
+    # instead of reading a partial month as a sales increase or decline.
     with duckdb.connect(database_path, read_only=True) as _con:
-        most_recent_order_date = _con.sql(
-            "SELECT MAX(order_datetime) FROM orders"
-        ).fetchone()[0]
+        earliest_order_date, most_recent_order_date = _con.sql(
+            "SELECT MIN(order_datetime), MAX(order_datetime) FROM orders"
+        ).fetchone()
 
-    selected_month_is_partial = (
-        selected_month[:7] == most_recent_order_date.strftime("%Y-%m")
+    selected_month_is_partial = selected_month[:7] in (
+        earliest_order_date.strftime("%Y-%m"),
+        most_recent_order_date.strftime("%Y-%m"),
     )
 
     return (selected_month_is_partial,)
@@ -139,9 +141,9 @@ def _(database_path, duckdb, selected_month):
 def _(mo, selected_month_is_partial):
     if selected_month_is_partial:
         partial_month_notice = mo.callout(
-            "This is the most recent month in the data, so it is still in "
-            "progress and only contains partial-month sales. Do not compare "
-            "it to a full prior month as if it were a decline.",
+            "This month only contains partial-month sales, because it is "
+            "either the first or the most recent month in the data. Do not "
+            "compare it to a full month as if it were an increase or decline.",
             kind="warn"
         )
     else:
@@ -209,6 +211,102 @@ def _(alt, mo, sales_by_product):
         revenue_profit_chart = mo.ui.altair_chart(_chart)
 
     revenue_profit_chart
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md("""
+    ## Scenario Lab: Pricing Analysis
+
+    This calculator shows what would happen to revenue and gross profit if every selling price in the current month and category changed by a fixed percentage. It is an illustrative "what-if" scenario, not a forecast: it assumes the same sales volume, the same mix of products, and the same costs as actually occurred. It does not account for how customers might react to a price change.
+    """)
+    return
+
+
+@app.cell
+def _(mo):
+    # Lets the user raise or lower every selling price by the same percentage
+    price_adjustment_slider = mo.ui.slider(
+        start=-10,
+        stop=20,
+        step=1,
+        value=0,
+        label="Price adjustment (%)",
+        show_value=True
+    )
+    price_adjustment_slider
+    return (price_adjustment_slider,)
+
+
+@app.cell
+def _(
+    price_adjustment_slider,
+    sales_by_product,
+    total_gross_profit,
+    total_revenue,
+):
+    price_adjustment_percent = price_adjustment_slider.value
+
+    if sales_by_product.is_empty():
+        # Nothing to scale, so the projection is the same as the (zero) current figures
+        current_cost = 0.0
+        projected_revenue = 0.0
+        projected_gross_profit = 0.0
+        projected_gross_profit_margin = 0.0
+    else:
+        # Costs don't change with price, so back them out from revenue and gross profit
+        current_cost = total_revenue - total_gross_profit
+
+        # Raising price by x% multiplies revenue by (1 + x/100); cost is unchanged
+        price_multiplier = 1 + (price_adjustment_percent / 100)
+        projected_revenue = total_revenue * price_multiplier
+        projected_gross_profit = projected_revenue - current_cost
+        projected_gross_profit_margin = (
+            projected_gross_profit / projected_revenue
+            if projected_revenue > 0 else 0.0
+        )
+
+    gross_profit_change = projected_gross_profit - total_gross_profit
+
+    return (
+        gross_profit_change,
+        projected_gross_profit,
+        projected_gross_profit_margin,
+        projected_revenue,
+    )
+
+
+@app.cell
+def _(
+    gross_profit_margin,
+    gross_profit_change,
+    mo,
+    pl,
+    projected_gross_profit,
+    projected_gross_profit_margin,
+    projected_revenue,
+    total_gross_profit,
+    total_revenue,
+):
+    scenario_comparison_table = pl.DataFrame({
+        "Metric": ["Revenue", "Gross Profit", "Gross Profit Margin"],
+        "Current Performance": [
+            f"${total_revenue:,.2f}",
+            f"${total_gross_profit:,.2f}",
+            f"{gross_profit_margin:.1%}"
+        ],
+        "Projected Performance": [
+            f"${projected_revenue:,.2f}",
+            f"${projected_gross_profit:,.2f}",
+            f"{projected_gross_profit_margin:.1%}"
+        ]
+    })
+
+    mo.vstack([
+        mo.ui.table(scenario_comparison_table, selection=None),
+        mo.md(f"**Estimated change in gross profit: ${gross_profit_change:,.2f}**")
+    ])
     return
 
 
@@ -313,8 +411,9 @@ def _(
         product_performance_text = "\n".join(product_lines)
 
         partial_month_text = (
-            "Yes, this month is still in progress and only has partial-month "
-            "sales. Do not describe it as a decline compared to a full month."
+            "Yes, this is either the first or the most recent month in the "
+            "data, so it only has partial-month sales. Do not describe it as "
+            "an increase or a decline compared to a full month."
             if selected_month_is_partial else "No, this is a complete month."
         )
 
