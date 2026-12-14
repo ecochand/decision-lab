@@ -6,13 +6,19 @@ app = marimo.App(width="medium")
 
 @app.cell
 def _():
+    import os
     import marimo as mo
     import duckdb
     import polars as pl
     import altair as alt
+    import requests
+    from dotenv import load_dotenv
+
+    # Reads the .env file (if one exists) so OPENROUTER_API_KEY can be set locally
+    load_dotenv()
 
     database_path = mo.notebook_dir() / "db" / "database.duckdb"
-    return alt, database_path, duckdb, mo, pl
+    return alt, database_path, duckdb, mo, os, pl, requests
 
 
 @app.cell(hide_code=True)
@@ -109,7 +115,40 @@ def _(category_dropdown, database_path, duckdb, month_dropdown, pl):
         (pl.col("revenue") - pl.col("cost")).alias("gross_profit")
     )
 
-    return (sales_by_product,)
+    return sales_by_product, selected_category, selected_month
+
+
+@app.cell
+def _(database_path, duckdb, selected_month):
+    # The café's data stops at its most recent order, so the current month is
+    # usually incomplete. Flag that here so the KPIs, chart, and AI advisor can
+    # all warn the user instead of reading a partial month as a sales decline.
+    with duckdb.connect(database_path, read_only=True) as _con:
+        most_recent_order_date = _con.sql(
+            "SELECT MAX(order_datetime) FROM orders"
+        ).fetchone()[0]
+
+    selected_month_is_partial = (
+        selected_month[:7] == most_recent_order_date.strftime("%Y-%m")
+    )
+
+    return (selected_month_is_partial,)
+
+
+@app.cell
+def _(mo, selected_month_is_partial):
+    if selected_month_is_partial:
+        partial_month_notice = mo.callout(
+            "This is the most recent month in the data, so it is still in "
+            "progress and only contains partial-month sales. Do not compare "
+            "it to a full prior month as if it were a decline.",
+            kind="warn"
+        )
+    else:
+        partial_month_notice = mo.md("")
+
+    partial_month_notice
+    return (partial_month_notice,)
 
 
 @app.cell
@@ -209,6 +248,126 @@ def _(alt, coffee_ppi_data, mo):
         coffee_ppi_chart = mo.ui.altair_chart(_chart)
 
     coffee_ppi_chart
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md("""
+    ## AI Business Advisor
+
+    This section sends the numbers shown above to an AI model and asks it to summarize performance and suggest one next step. The model only sees the summary figures below, not the raw database, and every response is clearly an AI-generated opinion, not a verified fact.
+    """)
+    return
+
+
+@app.cell
+def _(mo):
+    # The AI call only runs when the manager clicks this button, so it is
+    # never triggered just by changing the month or category dropdowns
+    generate_insights_button = mo.ui.run_button(label="Generate Business Insights")
+    generate_insights_button
+    return (generate_insights_button,)
+
+
+@app.cell
+def _(
+    generate_insights_button,
+    gross_profit_margin,
+    mo,
+    os,
+    requests,
+    sales_by_product,
+    selected_category,
+    selected_month,
+    selected_month_is_partial,
+    total_gross_profit,
+    total_revenue,
+):
+    # mo.stop skips the rest of this cell until the button above is clicked
+    mo.stop(not generate_insights_button.value, mo.md(""))
+
+    api_key = os.environ.get("OPENROUTER_API_KEY")
+
+    if not api_key:
+        ai_advisor_output = mo.callout(
+            "No OPENROUTER_API_KEY was found. Add it to a local .env file "
+            "(as OPENROUTER_API_KEY=your_key_here) to enable the AI advisor. "
+            "Never commit this key to the repository.",
+            kind="warn"
+        )
+    elif sales_by_product.is_empty():
+        ai_advisor_output = mo.callout(
+            "There is no sales data for the selected month and category, so "
+            "there is nothing for the AI advisor to analyze.",
+            kind="warn"
+        )
+    else:
+        # List each product's revenue and gross profit so the model can refer
+        # to specific products instead of only the totals
+        product_lines = [
+            f"- {row['product_name']} ({row['category']}): "
+            f"revenue ${row['revenue']:.2f}, gross profit ${row['gross_profit']:.2f}"
+            for row in sales_by_product.to_dicts()
+        ]
+        product_performance_text = "\n".join(product_lines)
+
+        partial_month_text = (
+            "Yes, this month is still in progress and only has partial-month "
+            "sales. Do not describe it as a decline compared to a full month."
+            if selected_month_is_partial else "No, this is a complete month."
+        )
+
+        prompt = f"""
+You are a business analyst assistant for a small café. Use only the numbers
+given below. Do not invent numbers, do not assume causation, and do not make
+claims the data does not support.
+
+Selected month: {selected_month}
+Selected product category: {selected_category}
+Is this a partial (in-progress) month: {partial_month_text}
+
+Total revenue: ${total_revenue:.2f}
+Total estimated gross profit: ${total_gross_profit:.2f}
+Gross profit margin: {gross_profit_margin:.1%}
+
+Revenue and gross profit by product:
+{product_performance_text}
+
+Reply with exactly these three sections:
+1. Summary: one or two sentences on overall performance.
+2. Key Observation: one observation that is directly supported by the numbers above.
+3. Recommendation: one actionable suggestion for the café manager.
+"""
+
+        request_body = {
+            "model": "openai/gpt-4o-mini",
+            "messages": [
+                {"role": "user", "content": prompt}
+            ]
+        }
+
+        try:
+            response = requests.post(
+                url="https://openrouter.ai/api/v1/chat/completions",
+                headers={"Authorization": f"Bearer {api_key}"},
+                json=request_body,
+                timeout=30
+            )
+            response.raise_for_status()
+            ai_message = response.json()["choices"][0]["message"]["content"]
+
+            ai_advisor_output = mo.callout(
+                mo.md(f"**AI-generated insight (not verified by a human):**\n\n{ai_message}"),
+                kind="info"
+            )
+        except requests.exceptions.RequestException as request_error:
+            ai_advisor_output = mo.callout(
+                f"The AI request failed: {request_error}",
+                kind="danger"
+            )
+
+    ai_advisor_output
     return
 
 
