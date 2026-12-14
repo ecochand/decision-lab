@@ -1,4 +1,4 @@
-# Your project's name
+# Decision Lab
 
 ## The Plan
 Product Purpose:
