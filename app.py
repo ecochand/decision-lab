@@ -440,8 +440,8 @@ Reply with exactly these three sections:
 """
 
         request_body = {
-            # "auto" lets OpenRouter pick an available model for this key
-            "model": "openrouter/auto",
+            # The class API key's teaching-workspace guardrails only allow this model
+            "model": "deepseek/deepseek-v4.1-flash-1017",
             "messages": [
                 {"role": "user", "content": prompt}
             ]

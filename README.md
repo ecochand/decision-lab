@@ -76,7 +76,7 @@ November 2025 is a partial month: the café's order data begins on November 9, 2
 
 **The partial-month check**, in [this cell](app.py#L122), queries the earliest and latest `order_datetime` in the `orders` table and flags the selected month as partial if it matches either one. This flag is used by the warning banner, and is also passed into the AI prompt below.
 
-**The AI step**, in [this cell](app.py#L372), only runs after the manager clicks "Generate Business Insights." It builds a text prompt containing the selected month, category, partial-month status, the three summary metrics, and a per-product list of revenue and gross profit, then sends that prompt to the OpenRouter API (model `openrouter/auto`) and displays the model's response inside a callout labeled as AI-generated. The model never sees the database directly, only the summary figures already computed by SQL and Python.
+**The AI step**, in [this cell](app.py#L372), only runs after the manager clicks "Generate Business Insights." It builds a text prompt containing the selected month, category, partial-month status, the three summary metrics, and a per-product list of revenue and gross profit, then sends that prompt to the OpenRouter API (model `deepseek/deepseek-v4.1-flash-1017`) and displays the model's response inside a callout labeled as AI-generated. The model never sees the database directly, only the summary figures already computed by SQL and Python.
 
 Technical notes for your own write-up:
 - The option subquery's `GROUP BY lo.line_id` is what prevents double-counting when an order line has more than one option.
