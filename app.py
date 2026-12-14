@@ -341,7 +341,8 @@ Reply with exactly these three sections:
 """
 
         request_body = {
-            "model": "openai/gpt-4o-mini",
+            # "auto" lets OpenRouter pick an available model for this key
+            "model": "openrouter/auto",
             "messages": [
                 {"role": "user", "content": prompt}
             ]
@@ -357,8 +358,11 @@ Reply with exactly these three sections:
             response.raise_for_status()
             ai_message = response.json()["choices"][0]["message"]["content"]
 
+            # Escape $ so mo.md doesn't mistake dollar amounts for KaTeX math
+            ai_message_display = ai_message.replace("$", "\\$")
+
             ai_advisor_output = mo.callout(
-                mo.md(f"**AI-generated insight (not verified by a human):**\n\n{ai_message}"),
+                mo.md(f"**AI-generated insight (not verified by a human):**\n\n{ai_message_display}"),
                 kind="info"
             )
         except requests.exceptions.RequestException as request_error:
