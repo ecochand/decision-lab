@@ -89,7 +89,7 @@ This application was built with AI-assisted coding (GitHub Copilot). During deve
 
 The independent verification described in Section 4 was also performed with AI assistance, comparing a from-scratch Python calculation against the application's SQL query.
 
-_[Placeholder: personal reflection on the verification process and what it taught me about trusting AI-assisted code.]_
+Throughout the development of DecisionLab, I gained a greater appreciation for the importance of verifying AI-generated code. Although AI assistance allowed me to build a product beyond my existing technical capabilities, I recognize that a functioning application does not necessarily mean that the underlying logic is correct. The partial-month issue demonstrated the importance of testing different scenarios rather than relying on a single successful result. I also learned the value of independently verifying calculations, particularly when the information presented could influence business decisions. Moving forward, I feel more confident using AI as a development tool, but recognize that I am ultimately responsible for understanding, testing and validating the outputs of my product.
 
 ## 7. Going Further
 
