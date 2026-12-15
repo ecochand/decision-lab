@@ -48,7 +48,7 @@ DecisionLab is a single marimo app ([app.py](app.py)) that a café manager opens
 
 ## 3. The Person Who Tried It
 
-_[Placeholder: notes from an external user test will be added here once that testing has taken place.]_
+I asked my dad, who is an experienced computer programmer, to test DecisionLab. I was interested in gaining his perspective on the product's functionality and ease of use. He explored the dashboard, adjusted the filters and tested the Scenario Lab. He asked about the source of my data and how the product could be adapted to accommodate actual business data rather than simulated data.
 
 ## 4. How I Know These Numbers Are Right
 
