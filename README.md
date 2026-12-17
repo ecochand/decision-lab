@@ -106,13 +106,16 @@ The Going Further feature is the **Scenario Lab: Pricing Analysis**, a pricing s
 
 ## 8. Future Development Roadmap
 
-The current application is a functional first version of DecisionLab that aligns with the overarching purpose of my original project plan. The application incorporates business performance analysis, product-level financial insights, a pricing Scenario Lab, an AI Business Advisor and real-world economic data. During development, I narrowed the scope of certain features to prioritize functionality, accuracy and usability.
+The current application is a functional first version of DecisionLab that aligns with the overarching purpose of my original project plan. The application incorporates business performance analysis, product-level financial insights, a pricing Scenario Lab, an AI Business Advisor and real-world economic data. During development, I narrowed the scope of certain features to prioritize functionality, accuracy and usability. Following peer feedback, I also improved the visual design of the application and incorporated a breakdown of the underlying Scenario Lab calculations to improve transparency.
 
-Based on my original project plan, opportunities for future development include:
+Based on my original project plan and peer feedback, opportunities for future development include:
 
-- **Expanded business performance analysis:** Incorporating customizable date ranges, multi-month trend charts and period-over-period comparisons.
-- **Expanded product intelligence:** Building upon the existing product-level financial analysis to identify underperforming products, sales volume trends and opportunities for profitability improvements.
-- **Advanced scenario modeling:** Allowing users to adjust costs and sales volume in addition to pricing, as well as incorporating breakeven analysis.
-- **AI-assisted scenario interpretation:** Extending the AI Business Advisor to interpret hypothetical financial outcomes generated within the Scenario Lab.
+- Expanded business performance analysis: Incorporating customizable date ranges, quarterly performance reporting, multi-month trend charts and period-over-period comparisons.
+
+- Expanded product intelligence: Building upon the existing product-level financial analysis to identify underperforming products, sales volume trends and opportunities for profitability improvements.
+
+- Advanced scenario modeling: Allowing users to adjust costs and sales volume in addition to pricing, as well as incorporating breakeven analysis.
+
+- AI-assisted scenario interpretation: Extending the AI Business Advisor to interpret hypothetical financial outcomes generated within the Scenario Lab.
 
 Additional opportunities for future development include demand forecasting and allowing users to upload their own business data rather than relying on the existing simulated café dataset.
