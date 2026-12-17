@@ -1,0 +1,126 @@
+/* DecisionLab — warm, café-inspired analytics design */
+:root {
+  --dl-cream: #F7F4ED;
+  --dl-espresso: #41352E;
+  --dl-sage: #526B50;
+  --dl-oat: #DED7CA;
+  --dl-terracotta: #BC8268;
+}
+body {
+  background-color: var(--dl-cream);
+  color: var(--dl-espresso);
+}
+#root {
+  background-color: var(--dl-cream);
+}
+.dl-hero, .dl-kpis, .dl-scenario-result {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  color: var(--dl-espresso);
+}
+.dl-hero {
+  background: #EAE6DA;
+  border: 1px solid var(--dl-oat);
+  border-radius: 20px;
+  padding: clamp(22px, 4vw, 42px);
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+.dl-brand {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.dl-mark {
+  width: 54px;
+  height: 54px;
+  flex: 0 0 54px;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  background: var(--dl-sage);
+  color: white;
+  font-weight: 750;
+  font-size: 19px;
+  letter-spacing: -1px;
+}
+.dl-hero h1 {
+  font-size: clamp(30px, 4vw, 47px);
+  font-weight: 750;
+  letter-spacing: -1.7px;
+  line-height: 1.1;
+  margin: 0 0 6px;
+  color: var(--dl-espresso);
+}
+.dl-hero h1 span {color: var(--dl-sage);}
+.dl-hero p {margin: 0; color: #6C6056; font-size: 14px; line-height: 1.5;}
+.dl-hero-copy {max-width: 450px;}
+.dl-hero-copy h2 {margin: 0 0 7px; font-size: 23px; font-weight: 650; color: var(--dl-espresso);}
+.dl-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.dl-kpi {
+  background: white;
+  border: 1px solid #E4DCCF;
+  border-top: 4px solid #71866A;
+  border-radius: 16px;
+  padding: 22px 20px;
+  box-shadow: 0 3px 12px #41352E08;
+  min-width: 0;
+}
+.dl-kpi:nth-child(2) {border-top-color: var(--dl-terracotta);}
+.dl-kpi:nth-child(3) {border-top-color: #A3B39A;}
+.dl-kpi-label {
+  color: #6C6056;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: .02em;
+}
+.dl-kpi-value {
+  color: var(--dl-espresso);
+  font-size: clamp(24px, 3vw, 36px);
+  line-height: 1.2;
+  margin: 10px 0 6px;
+  font-weight: 700;
+  letter-spacing: -.035em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.dl-kpi-detail {color: #74685F; font-size: 13px;}
+.dl-scenario-result {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  background: #EEF2EA;
+  padding: 16px 18px;
+  border: 1px solid #D3DDCD;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.dl-scenario-result strong {
+  font-size: 24px;
+  color: var(--dl-sage);
+  font-variant-numeric: tabular-nums;
+}
+/* Native widgets remain interactive; the selectors only change their appearance. */
+marimo-run-button button {
+  background: #526B50 !important;
+  color: white !important;
+  border: 1px solid #526B50 !important;
+  border-radius: 9px !important;
+}
+marimo-run-button button:hover {background: #425940 !important;}
+marimo-dropdown button {border-radius: 9px;}
+marimo-slider {accent-color: #526B50;}
+@media (max-width: 700px) {
+  .dl-kpis {grid-template-columns: 1fr;}
+  .dl-hero {padding: 22px;}
+  .dl-hero-copy {max-width: 100%;}
+}
