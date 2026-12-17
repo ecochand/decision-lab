@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.24.2"
-app = marimo.App(width="medium")
+app = marimo.App(width="full", app_title="DecisionLab", css_file="decisionlab.css")
 
 
 @app.cell
@@ -23,12 +23,20 @@ def _():
 
 @app.cell(hide_code=True)
 def _(mo):
-    mo.md("""
-    # DecisionLab
-
-    ### Business Performance and Decision Support
-
-    DecisionLab helps café managers understand how sales and profitability are trending, and how external coffee pricing pressures might affect costs. Choose a month and a product category below to explore performance for that period.
+    mo.Html("""
+    <header class="dl-hero">
+      <div class="dl-brand">
+        <div class="dl-mark" aria-hidden="true">DL</div>
+        <div>
+          <h1>DecisionLab<span>.</span></h1>
+          <p>Business intelligence for café managers</p>
+        </div>
+      </div>
+      <div class="dl-hero-copy">
+        <h2>Make informed business decisions.</h2>
+        <p>Explore sales, profitability and pricing scenarios using café transaction data and real-world coffee market data.</p>
+      </div>
+    </header>
     """)
     return
 
@@ -67,7 +75,14 @@ def _(available_months, mo):
         label="Product Category"
     )
 
-    mo.hstack([month_dropdown, category_dropdown])
+    mo.vstack([
+        mo.md("## Business Performance"),
+        mo.md("Choose a month and category to explore the café's financial results."),
+        mo.hstack([month_dropdown, category_dropdown], wrap=True),
+    ]).style({
+        "background": "#FFFFFF", "border": "1px solid #E4DCCF",
+        "border-radius": "16px", "padding": "20px 24px",
+    })
     return category_dropdown, month_dropdown
 
 
@@ -172,23 +187,25 @@ def _(sales_by_product):
 
 @app.cell
 def _(gross_profit_margin, mo, total_gross_profit, total_revenue):
-    mo.hstack([
-        mo.stat(
-            value=f"${total_revenue:,.2f}",
-            label="Total Revenue",
-            bordered=True
-        ),
-        mo.stat(
-            value=f"${total_gross_profit:,.2f}",
-            label="Estimated Gross Profit",
-            bordered=True
-        ),
-        mo.stat(
-            value=f"{gross_profit_margin:.1%}",
-            label="Gross Profit Margin",
-            bordered=True
-        ),
-    ])
+    mo.Html(f"""
+    <div class="dl-kpis">
+      <div class="dl-kpi">
+        <div class="dl-kpi-label">Total Revenue</div>
+        <div class="dl-kpi-value">${total_revenue:,.2f}</div>
+        <div class="dl-kpi-detail">Product and option sales</div>
+      </div>
+      <div class="dl-kpi">
+        <div class="dl-kpi-label">Estimated Gross Profit</div>
+        <div class="dl-kpi-value">${total_gross_profit:,.2f}</div>
+        <div class="dl-kpi-detail">Revenue less estimated costs</div>
+      </div>
+      <div class="dl-kpi">
+        <div class="dl-kpi-label">Gross Profit Margin</div>
+        <div class="dl-kpi-value">{gross_profit_margin:.1%}</div>
+        <div class="dl-kpi-detail">Share of revenue retained</div>
+      </div>
+    </div>
+    """)
     return
 
 
@@ -203,14 +220,37 @@ def _(alt, mo, sales_by_product):
         ).mark_bar().encode(
             x=alt.X("product_name:N", title="Product", sort="-y"),
             y=alt.Y("amount:Q", title="Amount ($)"),
-            color=alt.Color("metric:N", title="Metric"),
+            color=alt.Color(
+                "metric:N",
+                title=None,
+                scale=alt.Scale(
+                    domain=["revenue", "gross_profit"],
+                    range=["#71866A", "#BC8268"],
+                ),
+                legend=alt.Legend(
+                    orient="top",
+                    labelExpr="datum.label === 'revenue' ? 'Revenue' : 'Gross Profit'",
+                ),
+            ),
             xOffset="metric:N",
             tooltip=["product_name:N", "metric:N", "amount:Q"]
-        ).properties(title="Revenue and Gross Profit by Product")
+        ).properties(
+            title="Revenue and Gross Profit by Product",
+            width="container",
+            height=310,
+        ).configure(background="#FFFFFF").configure_view(stroke=None).configure_axis(
+            labelColor="#41352E", titleColor="#41352E", gridColor="#EEE9E0",
+            domainColor="#DED7CA", labelFontSize=12, titleFontSize=12,
+        ).configure_title(
+            color="#41352E", fontSize=17, anchor="start", offset=16,
+        ).configure_legend(labelColor="#41352E")
 
         revenue_profit_chart = mo.ui.altair_chart(_chart)
 
-    revenue_profit_chart
+    mo.vstack([revenue_profit_chart]).style({
+        "background": "#FFFFFF", "border": "1px solid #E4DCCF",
+        "border-radius": "16px", "padding": "20px 24px",
+    })
     return
 
 
@@ -219,8 +259,13 @@ def _(mo):
     mo.md("""
     ## Scenario Lab: Pricing Analysis
 
-    This calculator shows what would happen to revenue and gross profit if every selling price in the current month and category changed by a fixed percentage. It is an illustrative "what-if" scenario, not a forecast: it assumes the same sales volume, the same mix of products, and the same costs as actually occurred. It does not account for how customers might react to a price change.
-    """)
+    Explore how a change in selling prices could affect revenue, gross profit and margin.
+
+    **Assumptions:** This is an illustrative what-if scenario, not a forecast. Sales volume, product mix and costs stay constant; changes in customer demand are not modeled.
+    """).style({
+        "background": "#E9EEE4", "border": "1px solid #D3DDCD",
+        "border-radius": "16px", "padding": "20px 24px", "color": "#41352E",
+    })
     return
 
 
@@ -235,7 +280,10 @@ def _(mo):
         label="Price adjustment (%)",
         show_value=True
     )
-    price_adjustment_slider
+    price_adjustment_slider.style({
+        "background": "#FFFFFF", "border": "1px solid #E4DCCF",
+        "border-radius": "16px", "padding": "20px 24px",
+    })
     return (price_adjustment_slider,)
 
 
@@ -305,10 +353,72 @@ def _(
 
     mo.vstack([
         mo.ui.table(scenario_comparison_table, selection=None),
-        mo.md(f"**Estimated change in gross profit: ${gross_profit_change:,.2f}**")
-    ])
+        mo.Html(f"""
+        <div class="dl-scenario-result">
+          <div>Estimated change in gross profit</div>
+          <strong>${gross_profit_change:,.2f}</strong>
+        </div>
+        """)
+    ]).style({
+        "background": "#FFFFFF", "border": "1px solid #E4DCCF",
+        "border-radius": "16px", "padding": "20px 24px",
+    })
     return
 
+@app.cell(hide_code=True)
+def _(
+    mo,
+    price_adjustment_slider,
+    total_revenue,
+    total_gross_profit,
+    projected_revenue,
+    projected_gross_profit,
+    projected_gross_profit_margin,
+):
+    _cost = total_revenue - total_gross_profit
+    _multiplier = 1 + price_adjustment_slider.value / 100
+
+    _margin_calculation = (
+        f"${projected_gross_profit:,.2f} ÷ "
+        f"${projected_revenue:,.2f} × 100"
+        f" = {projected_gross_profit_margin:.1%}"
+        if projected_revenue > 0
+        else "No revenue available to calculate margin."
+    )
+
+    mo.Html(f"""
+    <div style="background: white;
+                border: 1px solid #E4DCCF;
+                border-radius: 16px;
+                padding: 24px;
+                color: #41352E;">
+
+        <h3>How Are These Figures Calculated?</h3>
+
+        <p><b>Estimated Cost</b><br>
+        ${total_revenue:,.2f} − ${total_gross_profit:,.2f}
+        = ${_cost:,.2f}</p>
+
+        <hr>
+
+        <p><b>Projected Revenue</b><br>
+        ${total_revenue:,.2f} × {_multiplier:.2f}
+        = ${projected_revenue:,.2f}</p>
+
+        <hr>
+
+        <p><b>Projected Gross Profit</b><br>
+        ${projected_revenue:,.2f} − ${_cost:,.2f}
+        = ${projected_gross_profit:,.2f}</p>
+
+        <hr>
+
+        <p><b>Projected Gross Profit Margin</b><br>
+        {_margin_calculation}</p>
+
+    </div>
+    """)
+    return
 
 @app.cell(hide_code=True)
 def _(mo):
@@ -337,15 +447,28 @@ def _(alt, coffee_ppi_data, mo):
     if coffee_ppi_data.is_empty():
         coffee_ppi_chart = mo.md("No coffee PPI data is available.")
     else:
-        _chart = alt.Chart(coffee_ppi_data).mark_line(point=True).encode(
+        _chart = alt.Chart(coffee_ppi_data).mark_line(
+            point=True, color="#71866A", strokeWidth=3
+        ).encode(
             x=alt.X("observation_date:T", title="Month"),
             y=alt.Y("coffee_ppi:Q", title="Producer Price Index"),
             tooltip=["observation_date:T", "coffee_ppi:Q"]
-        ).properties(title="Producer Price Index: Roasted Coffee (FRED series WPU02630104)")
+        ).properties(
+            title="Producer Price Index: Roasted Coffee",
+            width="container", height=240,
+        ).configure(background="#FFFFFF").configure_view(stroke=None).configure_axis(
+            labelColor="#41352E", titleColor="#41352E", gridColor="#EEE9E0",
+            domainColor="#DED7CA", labelFontSize=12, titleFontSize=12,
+        ).configure_title(
+            color="#41352E", fontSize=17, anchor="start", offset=16,
+        )
 
         coffee_ppi_chart = mo.ui.altair_chart(_chart)
 
-    coffee_ppi_chart
+    mo.vstack([coffee_ppi_chart]).style({
+        "background": "#FFFFFF", "border": "1px solid #E4DCCF",
+        "border-radius": "16px", "padding": "20px 24px",
+    })
     return
 
 
@@ -354,8 +477,11 @@ def _(mo):
     mo.md("""
     ## AI Business Advisor
 
-    This section sends the numbers shown above to an AI model and asks it to summarize performance and suggest one next step. The model only sees the summary figures below, not the raw database, and every response is clearly an AI-generated opinion, not a verified fact.
-    """)
+    The advisor interprets the selected financial results and suggests a next step. It receives summary figures, not the raw database. Responses are AI-generated opinions, not verified facts.
+    """).style({
+        "background": "#E9EEE4", "border": "1px solid #D3DDCD",
+        "border-radius": "16px", "padding": "20px 24px", "color": "#41352E",
+    })
     return
 
 
@@ -364,7 +490,10 @@ def _(mo):
     # The AI call only runs when the manager clicks this button, so it is
     # never triggered just by changing the month or category dropdowns
     generate_insights_button = mo.ui.run_button(label="Generate Business Insights")
-    generate_insights_button
+    generate_insights_button.style({
+        "background": "#FFFFFF", "border": "1px solid #E4DCCF",
+        "border-radius": "16px", "padding": "16px 24px",
+    })
     return (generate_insights_button,)
 
 
