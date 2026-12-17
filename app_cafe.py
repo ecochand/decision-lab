@@ -608,7 +608,7 @@ def _(mo):
     mo.md("""
     ## Future Development Roadmap
 
-    This is a functional first version of DecisionLab. Planned future features include date-range filters and multi-month trend analysis, product-level opportunity analysis, a Scenario Lab that also adjusts cost and sales volume with breakeven analysis, demand forecasting, and the ability to upload a different business's own sales data.
+    This is a functional first version of DecisionLab. Planned future features include customizable date-range filters, quarterly performance reporting and multi-month trend analysis, expanded product-level opportunity analysis, a Scenario Lab that also adjusts costs and sales volume with breakeven analysis, demand forecasting, and the ability for businesses to upload their own sales data.
     """)
     return
 
