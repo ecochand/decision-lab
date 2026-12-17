@@ -44,7 +44,7 @@ DecisionLab is a single marimo app ([app.py](app.py)) that a café manager opens
 
 **Live and recorded demo:**
 - Render deployment: [https://decision-lab-wka5.onrender.com/](https://decision-lab-wka5.onrender.com/)
-- Walkthrough video: _[link to be added]_
+- Walkthrough video: (https://babson.webex.com/babson/ldr.php?RCID=6e0d4813b2bd3b772d4f5d4a3b3207d4)
 
 ## 3. The Person Who Tried It
 
